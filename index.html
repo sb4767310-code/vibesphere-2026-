@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeSphere — Social Video Platform</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --surface-hover: #272727;
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+      --accent: #ff0033;
+      --border: #2c2c2c;
+      --green: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-top: 56px; padding-bottom: 72px; }
+
+    .auth-gate { position: fixed; inset: 0; background: var(--bg); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .auth-gate.hidden { display: none; }
+    .auth-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 12px; }
+
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 18px; cursor: pointer; }
+    .brand-icon { width: 28px; height: 20px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+
+    .topbar { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: rgba(15, 15, 15, 0.97); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid var(--border); z-index: 100; gap: 8px; }
+    .search-box { flex: 1; display: none; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 0 12px; height: 36px; }
+    .search-box.open { display: flex; }
+    .search-box input { width: 100%; background: transparent; border: none; color: var(--text); outline: none; font-size: 14px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn { background: transparent; border: none; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 7px; border-radius: 50%; }
+    .icon-btn:active { background: var(--surface-hover); }
+
+    .filter-row { display: flex; align-items: center; gap: 8px; padding: 10px 14px; overflow-x: auto; scrollbar-width: none; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .chip { background: var(--surface-hover); color: var(--text); border: none; padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: var(--text); color: var(--bg); }
+    .sort-select { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; flex-shrink: 0; }
+
+    .feed { display: flex; flex-direction: column; gap: 18px; padding: 6px 0 16px; }
+    .video-card { width: 100%; cursor: pointer; }
+    .thumb-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #222; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .thumb-wrap img, .thumb-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pin-badge { position: absolute; left: 8px; top: 8px; background: rgba(255, 0, 51, 0.9); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .meta { display: flex; gap: 12px; padding: 12px 14px 0; align-items: flex-start; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: #333; flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .info { flex: 1; min-width: 0; }
+    .title { font-size: 15px; font-weight: 500; line-height: 1.35; margin-bottom: 4px; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .card-actions { display: flex; gap: 6px; }
+    .small-btn { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: 6px; font-size: 11.5px; cursor: pointer; }
+    .small-btn.danger { color: #ff6b6b; }
+
+    .panel { display: none; padding: 14px; }
+    .panel.active { display: block; }
+    .panel h2 { font-size: 19px; margin-bottom: 6px; }
+    .empty { color: var(--muted); font-size: 14px; padding: 18px 10px; text-align: center; }
+
+    .profile-banner-box { position: relative; width: 100%; height: 112px; background: #222; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
+    .profile-banner-box img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-dp-wrap { position: relative; width: 76px; height: 76px; border-radius: 50%; background: #333; border: 3px solid var(--bg); margin: -38px 0 8px 14px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; cursor: pointer; }
+    .profile-dp-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+    .profile-quick-menu { display: none; gap: 8px; margin: 8px 0 12px; }
+    .profile-quick-menu.open { display: grid; grid-template-columns: 1fr 1fr; }
+    .quick-opt { background: var(--surface-hover); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+    .page-title-trigger { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; background: transparent; border: none; color: var(--text); }
+    .bio-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 13.5px; color: var(--muted); }
+
+    .page-menu-sheet { display: none; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin: 10px 0; }
+    .page-menu-sheet.open { display: flex; }
+    .page-menu-item { background: var(--surface-hover); color: var(--text); border: none; padding: 11px 12px; border-radius: 8px; text-align: left; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+    .cam-btn { position: absolute; background: rgba(0, 0, 0, 0.7); border: 1px solid rgba(255,255,255,0.4); color: #fff; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .cam-banner { right: 10px; bottom: 10px; }
+    .cam-dp { inset: 0; margin: auto; }
+
+    .page-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+    .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: left; color: var(--text); cursor: pointer; }
+    .stat-tile .label { font-size: 12px; color: var(--muted); }
+    .stat-tile .value { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; }
+
+    .studio-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .studio-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .studio-row:last-child { border-bottom: none; }
+
+    .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.96); z-index: 250; display: none; flex-direction: column; overflow-y: auto; }
+    .modal.open { display: flex; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .form-stack { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+    .label-text { font-size: 13px; color: var(--muted); margin-bottom: -6px; }
+    select, input[type="text"], input[type="email"], input[type="password"], textarea {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 14px; width: 100%;
+    }
+    .sub-btn { background: var(--accent); color: #fff; border: none; padding: 11px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .sub-btn.secondary { background: var(--surface-hover); color: var(--text); }
+    .sub-btn.small { padding: 8px 14px; border-radius: 20px; }
+
+    .file-pick-box { border: 1.5px dashed var(--border); background: var(--surface); padding: 14px; border-radius: 10px; text-align: center; cursor: pointer; font-size: 14px; }
+    .file-pick-box span { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .player-box { width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .player-box video { width: 100%; height: 100%; display: block; }
+    .player-body { padding: 14px; }
+    .channel-row { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; gap: 8px; }
+    .action-bar { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; }
+    .action-chip { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 13px; border-radius: 20px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .action-chip.active { background: var(--text); color: var(--bg); }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; align-items: center; }
+    .controls-row select { width: auto; }
+    .desc-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); margin: 8px 0 12px; white-space: pre-wrap; }
+    .comments-box { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .comment-form { display: flex; gap: 8px; margin-bottom: 10px; }
+    .comment-item { background: var(--surface); padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    .toast { position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%); background: #262626; color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; z-index: 600; display: none; }
+    .toast.show { display: block; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 60px; background: rgba(15, 15, 15, 0.98); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; z-index: 100; }
+    .nav-item { background: transparent; border: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; cursor: pointer; height: 100%; }
+    .nav-item.active { color: var(--text); }
+    .upload-circle { width: 34px; height: 34px; border: 1.8px solid var(--text); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text); }
+  </style>
+</head>
+<body>
+
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+        <span>VibeSphere</span>
+      </div>
+      <p class="sub">Sign in to access your feed, Creator Studio, and live stats.</p>
+      <input type="text" id="authName" placeholder="Full Name" />
+      <input type="email" id="authEmail" placeholder="Email Address" />
+      <input type="password" id="authPass" placeholder="Password" />
+      <button class="sub-btn" onclick="loginUser()">Sign In & Continue</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand" onclick="switchTab('home')">
+      <div class="brand-icon"><svg width="12" height="12" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+      <span>VibeSphere</span>
+    </div>
+    <div class="search-box" id="searchBox">
+      <input type="text" id="searchInput" placeholder="Search videos or pages..." oninput="renderFeed()" />
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="showToast('Live sync active')" aria-label="Notifications">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </button>
+      <button class="icon-btn" onclick="toggleSearch()" aria-label="Search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="homeView">
+    <div class="filter-row">
+      <button class="chip active" data-cat="All">All</button>
+      <button class="chip" data-cat="Cricket">Cricket</button>
+      <button class="chip" data-cat="Music">Music</button>
+      <button class="chip" data-cat="Devotional">Devotional</button>
+      <button class="chip" data-cat="Tech">Tech</button>
+      <button class="chip" data-cat="Gaming">Gaming</button>
+      <select class="sort-select" id="sortSelect" onchange="renderFeed()">
+        <option value="new">Latest</option>
+        <option value="views">Most Viewed</option>
+        <option value="likes">Most Liked</option>
+      </select>
+    </div>
+    <main class="feed" id="feed"></main>
+  </div>
+
+  <section class="panel" id="studioView">
+    <h2>Creator Studio</h2>
+    <p class="sub" style="margin-bottom:12px;">Real-time channel analytics & video management</p>
+    <div class="page-stats-grid">
+      <div class="stat-tile"><div class="label"><span class="live-dot"></span>Views</div><div class="value" id="stViews">0</div></div>
+      <div class="stat-tile"><div class="label"><span class="live-dot"></span>Likes</div><div class="value" id="stLikes">0</div></div>
+      <div class="stat-tile"><div class="label"><span class="live-dot"></span>Comments</div><div class="value" id="stComments">0</div></div>
+      <div class="stat-tile"><div class="label"><span class="live-dot"></span>Shares</div><div class="value" id="stShares">0</div></div>
+    </div>
+    <div class="studio-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:15px;">Your Uploads</strong>
+        <button class="sub-btn small" onclick="openUpload()">+ Upload</button>
+      </div>
+      <div id="studioVideoList" class="sub">No videos uploaded yet.</div>
+    </div>
+    <div class="studio-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="font-size:15px;">Watch History</strong>
+        <button class="small-btn danger" onclick="clearHistory()">Clear</button>
+      </div>
+      <div id="studioHistoryList" class="sub">No watch history yet.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="subsView">
+    <h2>Subscriptions</h2>
+    <div id="subList" class="sub" style="margin-top:8px;">No subscriptions yet.</div>
+  </section>
+
+  <section class="panel" id="profileView">
+    <div class="profile-banner-box" id="profileBannerPreview"><span class="sub">No banner set</span></div>
+    <div class="profile-dp-wrap" id="profileDpPreview" onclick="toggleProfileQuickMenu()">P</div>
+
+    <div class="profile-quick-menu" id="profileQuickMenu">
+      <button class="quick-opt" onclick="closeProfileQuickMenu(); openPageEditor();">Edit Page</button>
+      <button class="quick-opt" onclick="closeProfileQuickMenu(); logoutUser();">Sign Out</button>
+    </div>
+
+    <div style="padding:0 6px;">
+      <button class="page-title-trigger" onclick="togglePageMenu()">
+        <h2 id="displayPageName">Page Not Created</h2>
+        <span class="sub">▾</span>
+      </button>
+      <p id="displayPageUser" class="sub">@username • <span id="loggedEmail"></span> • <span id="pageVideoCount">0 videos</span></p>
+    </div>
+
+    <div class="page-menu-sheet" id="pageMenuSheet">
+      <button class="page-menu-item" onclick="closePageMenu(); openPageEditor();">1. Edit Page (Name, Handle, Bio, DP, Banner)</button>
+      <button class="page-menu-item" onclick="closePageMenu(); openUpload();">2. Upload Video from Gallery</button>
+      <button class="page-menu-item" onclick="closePageMenu(); sharePage();">3. Copy & Share Page Link</button>
+    </div>
+
+    <div class="bio-box" id="displayBio">No bio added yet.</div>
+
+    <div class="page-stats-grid">
+      <button class="stat-tile" onclick="switchTab('studio')"><div class="label"><span class="live-dot"></span>Views</div><div class="value" id="livePageViews">0</div></button>
+      <button class="stat-tile" onclick="switchTab('studio')"><div class="label"><span class="live-dot"></span>Likes</div><div class="value" id="livePageLikes">0</div></button>
+      <button class="stat-tile" onclick="openLatestVideoComments()"><div class="label"><span class="live-dot"></span>Comments</div><div class="value" id="livePageComments">0</div></button>
+      <button class="stat-tile" onclick="sharePage()"><div class="label"><span class="live-dot"></span>Shares</div><div class="value" id="livePageShares">0</div></button>
+    </div>
+
+    <h3 style="font-size:15px;margin:14px 0 8px;">Watch Later</h3>
+    <div id="watchLaterList" class="sub">No saved videos.</div>
+  </section>
+
+  <div class="modal" id="pageEditorModal">
+    <div class="modal-head"><strong>Edit Page</strong><button class="icon-btn" onclick="closePageEditor()">✕</button></div>
+    <div class="form-stack">
+      <div class="profile-banner-box" id="editBannerBox">
+        <span class="sub" id="editBannerText">Choose banner</span>
+        <button class="cam-btn cam-banner" onclick="document.getElementById('bannerInput').click()">📷</button>
+        <input type="file" id="bannerInput" accept="image/*" hidden onchange="previewImage(this, 'banner')" />
+      </div>
+      <div class="profile-dp-wrap" id="editDpBox">
+        <span id="editDpText">P</span>
+        <button class="cam-btn cam-dp" onclick="document.getElementById('dpInput').click()">📷</button>
+        <input type="file" id="dpInput" accept="image/*" hidden onchange="previewImage(this, 'dp')" />
+      </div>
+      <label class="label-text">Page Name</label>
+      <input type="text" id="pageNameInput" placeholder="e.g. VibeSphere Official" />
+      <label class="label-text">Handle (@username)</label>
+      <input type="text" id="pageUserInput" placeholder="e.g. @vibespere" />
+      <label class="label-text">Bio / About</label>
+      <textarea id="pageBioInput" rows="3" placeholder="Tell viewers about your page..."></textarea>
+      <button class="sub-btn" onclick="savePageProfile()">Save Page</button>
+    </div>
+  </div>
+
+  <div class="modal" id="uploadModal">
+    <div class="modal-head"><strong>Upload Video</strong><button class="icon-btn" onclick="closeUpload()">✕</button></div>
+    <div class="form-stack">
+      <div class="file-pick-box" onclick="document.getElementById('galleryVideoInput').click()">
+        🎬 Select Video from Gallery
+        <span id="pickedVideoName">No video selected</span>
+        <input type="file" id="galleryVideoInput" accept="video/*" hidden onchange="onVideoPicked(this)" />
+      </div>
+      <div class="file-pick-box" onclick="document.getElementById('galleryThumbInput').click()">
+        🖼️ Select Thumbnail (Optional)
+        <span id="pickedThumbName">No image selected</span>
+        <input type="file" id="galleryThumbInput" accept="image/*" hidden onchange="onThumbPicked(this)" />
+      </div>
+      <input type="text" id="upTitle" placeholder="Video Title" />
+      <textarea id="upDesc" rows="3" placeholder="Video Description (Optional)"></textarea>
+      <select id="upCategory">
+        <option value="Cricket">Cricket</option>
+        <option value="Music">Music</option>
+        <option value="Devotional">Devotional</option>
+        <option value="Tech">Tech</option>
+        <option value="Gaming">Gaming</option>
+      </select>
+      <button class="sub-btn" onclick="publishVideo()">Publish Video</button>
+    </div>
+  </div>
+
+  <div class="modal" id="playerModal">
+    <div class="modal-head"><strong style="font-size:14px;">Now Playing</strong><button class="icon-btn" onclick="closePlayer()">✕</button></div>
+    <div class="player-box"><video id="videoPlayer" controls playsinline></video></div>
+    <div class="player-body">
+      <h3 id="playerTitle" style="font-size:16px;"></h3>
+      <p id="playerMeta" class="sub" style="margin-top:4px;"></p>
+      <div class="channel-row">
+        <strong id="playerPageName" style="font-size:14px;"></strong>
+        <button class="sub-btn small" id="subBtn" onclick="toggleSub()">Subscribe</button>
+      </div>
+      <div class="action-bar">
+        <button class="action-chip" onclick="liveLike()">👍 <span id="pLikes">0</span></button>
+        <button class="action-chip" id="dislikeChip" onclick="toggleDislike()">👎</button>
+        <button class="action-chip" id="wlChip" onclick="toggleWatchLater()">🕒 Save</button>
+        <button class="action-chip" onclick="liveShare()">↗ Share (<span id="pShares">0</span>)</button>
+        <button class="action-chip" onclick="reportVideo()">⚑ Report</button>
+      </div>
+      <div class="controls-row">
+        <span class="sub">Speed:</span>
+        <select id="speedSelect" onchange="changeSpeed()">
+          <option value="0.75">0.75x</option><option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option>
+        </select>
+        <button class="action-chip" id="muteBtn" onclick="toggleMute()">🔊 Audio</button>
+        <button class="action-chip" id="loopBtn" onclick="toggleLoop()">🔁 Loop: OFF</button>
+        <button class="action-chip" id="autoplayBtn" onclick="toggleAutoplay()">⏭ Autoplay: ON</button>
+        <button class="action-chip" onclick="togglePiP()">⧉ PiP</button>
+        <button class="action-chip" onclick="goFullscreen()">⛶ Full</button>
+      </div>
+      <div class="desc-box" id="playerDesc">No description.</div>
+      <div class="comments-box">
+        <h4 style="font-size:14px;margin-bottom:8px;">Comments</h4>
+        <div class="comment-form">
+          <input type="text" id="commentInput" placeholder="Add a comment..." />
+          <button class="sub-btn small" onclick="addLiveComment()">Post</button>
+        </div>
+        <div id="commentsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="openUpload()" aria-label="Upload">
+      <div class="upload-circle">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+    </button>
+    <button class="nav-item" data-tab="studio" onclick="switchTab('studio')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3h18v14H3z"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 12l3-3 3 2 4-4"/></svg>
+      <span>Studio</span>
+    </button>
+    <button class="nav-item" data-tab="subs" onclick="switchTab('subs')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 3h10"/><path d="M10 10l5 3-5 3v-6z" fill="currentColor" stroke="none"/></svg>
+      <span>Subs</span>
+    </button>
+    <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <script>
+    const DB_URL = "https://vidpulse-ffd33-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    const state = {
+      user: JSON.parse(localStorage.getItem("vs_auth_user") || "null"),
+      category: "All",
+      activeVideoId: null,
+      autoplayNext: true,
+      loopVideo: false,
+      pickedVideoUrl: "",
+      pickedThumbData: "",
+      tempDp: "",
+      tempBanner: "",
+      page: { name: "", username: "", bio: "", dp: "", banner: "", shares: 0, pinnedId: "" },
+      videos: [],
+      subs: JSON.parse(localStorage.getItem("vs_subs") || "[]"),
+      watchLater: JSON.parse(localStorage.getItem("vs_wl") || "[]"),
+      disliked: JSON.parse(localStorage.getItem("vs_disliked") || "[]"),
+      history: JSON.parse(localStorage.getItem("vs_history") || "[]")
+    };
+
+    function saveLocalPrefs() {
+      localStorage.setItem("vs_subs", JSON.stringify(state.subs));
+      localStorage.setItem("vs_wl", JSON.stringify(state.watchLater));
+      localStorage.setItem("vs_disliked", JSON.stringify(state.disliked));
+      localStorage.setItem("vs_history", JSON.stringify(state.history));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      clearTimeout(window._tt);
+      window._tt = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    async function dbGet(path) { const r = await fetch(`${DB_URL}/${path}.json`); return r.json(); }
+    async function dbSet(path, data) { await fetch(`${DB_URL}/${path}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); }
+    async function dbPatch(path, data) { await fetch(`${DB_URL}/${path}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); }
+    async function dbDelete(path) { await fetch(`${DB_URL}/${path}.json`, { method: "DELETE" }); }
+
+    function uidFromEmail(email) { return btoa(email.trim().toLowerCase()).replace(/[^a-zA-Z0-9]/g, "").slice(0, 20); }
+
+    async function loginUser() {
+      const name = document.getElementById("authName").value.trim();
+      const email = document.getElementById("authEmail").value.trim();
+      const pass = document.getElementById("authPass").value.trim();
+      if (!name || !email || !pass) return showToast("Enter name, email, and password");
+      const uid = uidFromEmail(email);
+      const userObj = { uid, name, email };
+      localStorage.setItem("vs_auth_user", JSON.stringify(userObj));
+      state.user = userObj;
+      await dbPatch(`users/${uid}`, { name, email, lastLogin: Date.now() });
+      document.getElementById("authGate").classList.add("hidden");
+      await syncAllLive();
+      showToast("Signed in successfully");
+    }
+
+    function logoutUser() {
+      localStorage.removeItem("vs_auth_user");
+      state.user = null;
+      document.getElementById("authGate").classList.remove("hidden");
+    }
+
+    async function syncAllLive() {
+      if (!state.user) return;
+      document.getElementById("loggedEmail").textContent = state.user.email;
+      const [pageData, videosData] = await Promise.all([dbGet(`pages/${state.user.uid}`), dbGet("videos")]);
+      state.page = pageData || { name: "", username: "", bio: "", dp: "", banner: "", shares: 0, pinnedId: "" };
+      const list = videosData ? Object.entries(videosData).map(([id, v]) => ({ id, ...v })) : [];
+      state.videos = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderPageUI(); renderStudio(); renderFeed(); renderWatchLater();
+    }
+
+    function toggleProfileQuickMenu() { document.getElementById("profileQuickMenu").classList.toggle("open"); }
+    function closeProfileQuickMenu() { document.getElementById("profileQuickMenu").classList.remove("open"); }
+    function togglePageMenu() { document.getElementById("pageMenuSheet").classList.toggle("open"); }
+    function closePageMenu() { document.getElementById("pageMenuSheet").classList.remove("open"); }
+
+    function renderPageUI() {
+      const p = state.page;
+      document.getElementById("displayPageName").textContent = p.name || "Page Not Created";
+      document.getElementById("displayPageUser").firstChild.textContent = (p.username || "@username") + " • ";
+      document.getElementById("displayBio").textContent = p.bio || "No bio added yet.";
+      document.getElementById("profileBannerPreview").innerHTML = p.banner ? `<img src="${p.banner}" alt="Banner" />` : `<span class="sub">No banner set</span>`;
+      document.getElementById("profileDpPreview").innerHTML = p.dp ? `<img src="${p.dp}" alt="DP" />` : (p.name || state.user?.name || "P").charAt(0).toUpperCase();
+
+      const myVideos = state.videos.filter(v => v.ownerUid === state.user?.uid);
+      const views = myVideos.reduce((s, v) => s + (v.views || 0), 0);
+      const likes = myVideos.reduce((s, v) => s + (v.likes || 0), 0);
+      const comments = myVideos.reduce((s, v) => s + (v.comments ? Object.keys(v.comments).length : 0), 0);
+      const shares = (p.shares || 0) + myVideos.reduce((s, v) => s + (v.shares || 0), 0);
+
+      document.getElementById("pageVideoCount").textContent = `${myVideos.length} videos`;
+      ["livePageViews", "stViews"].forEach(id => document.getElementById(id).textContent = views.toLocaleString());
+      ["livePageLikes", "stLikes"].forEach(id => document.getElementById(id).textContent = likes.toLocaleString());
+      ["livePageComments", "stComments"].forEach(id => document.getElementById(id).textContent = comments.toLocaleString());
+      ["livePageShares", "stShares"].forEach(id => document.getElementById(id).textContent = shares.toLocaleString());
+    }
+
+    function renderStudio() {
+      const myVideos = state.videos.filter(v => v.ownerUid === state.user?.uid);
+      document.getElementById("studioVideoList").innerHTML = myVideos.length ? myVideos.map(v => `
+        <div class="studio-row">
+          <div style="min-width:0;flex:1;padding-right:8px;" onclick="openPlayer('${v.id}')">
+            <div style="color:var(--text);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${v.title}</div>
+            <div class="sub">${v.views || 0} views • ${v.likes || 0} likes • ${v.shares || 0} shares</div>
+          </div>
+          <div class="card-actions">
+            <button class="small-btn" onclick="pinVideo(event, '${v.id}')">${v.id === state.page.pinnedId ? "Unpin" : "Pin"}</button>
+            <button class="small-btn danger" onclick="deleteVideo(event, '${v.id}')">Delete</button>
+          </div>
+        </div>
+      `).join("") : "No videos uploaded yet.";
+
+      const histItems = state.history.map(id => state.videos.find(v => v.id === id)).filter(Boolean);
+      document.getElementById("studioHistoryList").innerHTML = histItems.length
+        ? histItems.slice(0, 10).map(v => `<div class="comment-item" onclick="openPlayer('${v.id}')" style="cursor:pointer;"><span>${v.title} <span class="sub">(${v.pageName})</span></span></div>`).join("")
+        : "No watch history yet.";
+    }
+
+    function clearHistory() {
+      state.history = [];
+      saveLocalPrefs();
+      renderStudio();
+      showToast("Watch history cleared");
+    }
+
+    function renderWatchLater() {
+      const saved = state.videos.filter(v => state.watchLater.includes(v.id));
+      document.getElementById("watchLaterList").innerHTML = saved.length
+        ? saved.map(v => `<div class="comment-item" onclick="openPlayer('${v.id}')" style="cursor:pointer;"><span>${v.title} <span class="sub">(${v.pageName})</span></span></div>`).join("")
+        : "No saved videos.";
+    }
+
+    function openPageEditor() {
+      state.tempDp = state.page.dp || ""; state.tempBanner = state.page.banner || "";
+      document.getElementById("pageNameInput").value = state.page.name || "";
+      document.getElementById("pageUserInput").value = state.page.username || "";
+      document.getElementById("pageBioInput").value = state.page.bio || "";
+      updateEditorPreviews();
+      document.getElementById("pageEditorModal").classList.add("open");
+    }
+    function closePageEditor() { document.getElementById("pageEditorModal").classList.remove("open"); }
+
+    function updateEditorPreviews() {
+      const eb = document.getElementById("editBannerBox");
+      eb.querySelectorAll("img").forEach(i => i.remove());
+      document.getElementById("editBannerText").style.display = state.tempBanner ? "none" : "inline";
+      if (state.tempBanner) { const img = document.createElement("img"); img.src = state.tempBanner; eb.prepend(img); }
+      const ed = document.getElementById("editDpBox");
+      ed.querySelectorAll("img").forEach(i => i.remove());
+      document.getElementById("editDpText").style.display = state.tempDp ? "none" : "inline";
+      if (state.tempDp) { const img = document.createElement("img"); img.src = state.tempDp; ed.prepend(img); }
+    }
+
+    function previewImage(input, type) {
+      const file = input.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = e => { if (type === "banner") state.tempBanner = e.target.result; if (type === "dp") state.tempDp = e.target.result; updateEditorPreviews(); };
+      r.readAsDataURL(file);
+    }
+
+    async function savePageProfile() {
+      const name = document.getElementById("pageNameInput").value.trim();
+      let username = document.getElementById("pageUserInput").value.trim();
+      const bio = document.getElementById("pageBioInput").value.trim();
+      if (!name) return showToast("Enter a page name");
+      if (!username) username = "@page";
+      if (!username.startsWith("@")) username = "@" + username;
+      state.page = { ...state.page, name, username, bio, dp: state.tempDp, banner: state.tempBanner };
+      await dbSet(`pages/${state.user.uid}`, state.page);
+      renderPageUI(); closePageEditor();
+      showToast("Page saved live");
+    }
+
+    function onVideoPicked(input) {
+      const f = input.files[0]; if (!f) return;
+      if (state.pickedVideoUrl) URL.revokeObjectURL(state.pickedVideoUrl);
+      state.pickedVideoUrl = URL.createObjectURL(f);
+      document.getElementById("pickedVideoName").textContent = "Selected: " + f.name;
+    }
+
+    function onThumbPicked(input) {
+      const f = input.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = e => { state.pickedThumbData = e.target.result; document.getElementById("pickedThumbName").textContent = "Selected: " + f.name; };
+      r.readAsDataURL(f);
+    }
+
+    function openUpload() {
+      if (!state.page.name) return showToast("Create your page in Profile first");
+      document.getElementById("uploadModal").classList.add("open");
+    }
+    function closeUpload() { document.getElementById("uploadModal").classList.remove("open"); }
+
+    async function publishVideo() {
+      const title = document.getElementById("upTitle").value.trim();
+      const description = document.getElementById("upDesc").value.trim();
+      const category = document.getElementById("upCategory").value;
+      if (!state.pickedVideoUrl) return showToast("Pick a video from gallery");
+      if (!title) return showToast("Enter a title");
+      const id = "v_" + Date.now();
+      await dbSet(`videos/${id}`, {
+        ownerUid: state.user.uid, pageName: state.page.name, pageUser: state.page.username,
+        pageDp: state.page.dp || "", title, description, category, videoUrl: state.pickedVideoUrl,
+        thumb: state.pickedThumbData || "", views: 0, likes: 0, shares: 0, comments: {}, createdAt: Date.now()
+      });
+      document.getElementById("upTitle").value = ""; document.getElementById("upDesc").value = "";
+      document.getElementById("pickedVideoName").textContent = "No video selected";
+      document.getElementById("pickedThumbName").textContent = "No image selected";
+      state.pickedVideoUrl = ""; state.pickedThumbData = "";
+      closeUpload(); await syncAllLive(); switchTab("home");
+      showToast("Video published");
+    }
+
+    async function pinVideo(e, id) {
+      e.stopPropagation();
+      const nextPin = state.page.pinnedId === id ? "" : id;
+      state.page.pinnedId = nextPin;
+      await dbPatch(`pages/${state.user.uid}`, { pinnedId: nextPin });
+      renderFeed(); renderStudio();
+      showToast(nextPin ? "Video pinned" : "Video unpinned");
+    }
+
+    async function deleteVideo(e, id) {
+      e.stopPropagation();
+      await dbDelete(`videos/${id}`);
+      await syncAllLive();
+      showToast("Video deleted");
+    }
+
+    function renderFeed() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sortBy = document.getElementById("sortSelect").value;
+      let list = state.videos.filter(v => (state.category === "All" || v.category === state.category) && (!q || (v.title || "").toLowerCase().includes(q) || (v.pageName || "").toLowerCase().includes(q)));
+      if (sortBy === "views") list.sort((a, b) => (b.views || 0) - (a.views || 0));
+      if (sortBy === "likes") list.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+      if (state.page.pinnedId) list.sort((a, b) => (b.id === state.page.pinnedId ? 1 : 0) - (a.id === state.page.pinnedId ? 1 : 0));
+
+      document.getElementById("feed").innerHTML = list.length ? list.map(v => `
+        <article class="video-card" onclick="openPlayer('${v.id}')">
+          <div class="thumb-wrap">
+            ${v.id === state.page.pinnedId ? `<span class="pin-badge">📌 PINNED</span>` : ""}
+            ${v.thumb ? `<img src="${v.thumb}" alt="" />` : `<video src="${v.videoUrl}" muted preload="metadata"></video>`}
+          </div>
+          <div class="meta">
+            <div class="avatar">${v.pageDp ? `<img src="${v.pageDp}" alt="" />` : (v.pageName || "P").charAt(0).toUpperCase()}</div>
+            <div class="info">
+              <div class="title">${v.title}</div>
+              <div class="sub">${v.pageName} • ${v.views || 0} views • ${v.likes || 0} likes • ${v.shares || 0} shares</div>
+            </div>
+            ${v.ownerUid === state.user?.uid ? `
+              <div class="card-actions">
+                <button class="small-btn" onclick="pinVideo(event, '${v.id}')">${v.id === state.page.pinnedId ? "Unpin" : "Pin"}</button>
+                <button class="small-btn danger" onclick="deleteVideo(event, '${v.id}')">Delete</button>
+              </div>` : ""}
+          </div>
+        </article>
+      `).join("") : `<p class="empty">No videos yet. Tap <b>+</b> to upload from your gallery.</p>`;
+    }
+
+    async function openPlayer(id) {
+      const v = state.videos.find(x => x.id === id); if (!v) return;
+      state.activeVideoId = id;
+      state.history = [id, ...state.history.filter(x => x !== id)].slice(0, 30);
+      saveLocalPrefs();
+
+      v.views = (v.views || 0) + 1;
+      await dbPatch(`videos/${id}`, { views: v.views });
+      const p = document.getElementById("videoPlayer");
+      p.src = v.videoUrl;
+      p.loop = state.loopVideo;
+      p.playbackRate = parseFloat(document.getElementById("speedSelect").value);
+      p.play().catch(() => {});
+      document.getElementById("playerTitle").textContent = v.title;
+      document.getElementById("playerMeta").textContent = `${v.views} views • ${v.category}`;
+      document.getElementById("playerPageName").textContent = v.pageName;
+      document.getElementById("playerDesc").textContent = v.description || "No description provided.";
+      document.getElementById("pLikes").textContent = v.likes || 0;
+      document.getElementById("pShares").textContent = v.shares || 0;
+      document.getElementById("subBtn").textContent = state.subs.includes(v.pageName) ? "Subscribed" : "Subscribe";
+      document.getElementById("dislikeChip").classList.toggle("active", state.disliked.includes(v.id));
+      document.getElementById("wlChip").classList.toggle("active", state.watchLater.includes(v.id));
+      renderComments(v); renderPageUI(); renderStudio(); renderFeed();
+      document.getElementById("playerModal").classList.add("open");
+    }
+    function closePlayer() { document.getElementById("videoPlayer").pause(); document.getElementById("playerModal").classList.remove("open"); }
+
+    document.getElementById("videoPlayer").addEventListener("ended", () => {
+      if (state.loopVideo || !state.autoplayNext || state.videos.length < 2) return;
+      const idx = state.videos.findIndex(v => v.id === state.activeVideoId);
+      const next = state.videos[(idx + 1) % state.videos.length];
+      if (next) openPlayer(next.id);
+    });
+
+    function toggleSub() {
+      const v = state.videos.find(x => x.id === state.activeVideoId); if (!v) return;
+      if (state.subs.includes(v.pageName)) state.subs = state.subs.filter(x => x !== v.pageName); else state.subs.push(v.pageName);
+      saveLocalPrefs(); document.getElementById("subBtn").textContent = state.subs.includes(v.pageName) ? "Subscribed" : "Subscribe";
+      showToast("Subscription updated");
+    }
+
+    function toggleDislike() {
+      const id = state.activeVideoId; if (!id) return;
+      if (state.disliked.includes(id)) state.disliked = state.disliked.filter(x => x !== id); else state.disliked.push(id);
+      saveLocalPrefs(); document.getElementById("dislikeChip").classList.toggle("active", state.disliked.includes(id));
+    }
+
+    function toggleWatchLater() {
+      const id = state.activeVideoId; if (!id) return;
+      if (state.watchLater.includes(id)) state.watchLater = state.watchLater.filter(x => x !== id); else state.watchLater.push(id);
+      saveLocalPrefs(); document.getElementById("wlChip").classList.toggle("active", state.watchLater.includes(id));
+      renderWatchLater(); showToast("Watch Later updated");
+    }
+
+    function changeSpeed() { document.getElementById("videoPlayer").playbackRate = parseFloat(document.getElementById("speedSelect").value); }
+    function toggleMute() { const p = document.getElementById("videoPlayer"); p.muted = !p.muted; document.getElementById("muteBtn").textContent = p.muted ? "🔇 Muted" : "🔊 Audio"; }
+    function toggleLoop() {
+      state.loopVideo = !state.loopVideo;
+      document.getElementById("videoPlayer").loop = state.loopVideo;
+      document.getElementById("loopBtn").textContent = `🔁 Loop: ${state.loopVideo ? "ON" : "OFF"}`;
+    }
+    function toggleAutoplay() { state.autoplayNext = !state.autoplayNext; document.getElementById("autoplayBtn").textContent = `⏭ Autoplay: ${state.autoplayNext ? "ON" : "OFF"}`; }
+    function togglePiP() {
+      const p = document.getElementById("videoPlayer");
+      if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+      else if (p.requestPictureInPicture) p.requestPictureInPicture().catch(() => showToast("PiP not supported"));
+    }
+    function goFullscreen() {
+      const p = document.getElementById("videoPlayer");
+      if (p.requestFullscreen) p.requestFullscreen().catch(() => {});
+    }
+    function reportVideo() { showToast("Video reported for review"); }
+
+    async function liveLike() {
+      const v = state.videos.find(x => x.id === state.activeVideoId); if (!v) return;
+      v.likes = (v.likes || 0) + 1; await dbPatch(`videos/${v.id}`, { likes: v.likes });
+      document.getElementById("pLikes").textContent = v.likes; renderPageUI(); renderStudio(); renderFeed();
+    }
+
+    async function liveShare() {
+      const v = state.videos.find(x => x.id === state.activeVideoId); if (!v) return;
+      v.shares = (v.shares || 0) + 1; await dbPatch(`videos/${v.id}`, { shares: v.shares });
+      document.getElementById("pShares").textContent = v.shares;
+      if (navigator.share) navigator.share({ title: v.title, url: location.href }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(location.href);
+      renderPageUI(); renderStudio(); renderFeed(); showToast("Share count updated");
+    }
+
+    async function sharePage() {
+      state.page.shares = (state.page.shares || 0) + 1; await dbPatch(`pages/${state.user.uid}`, { shares: state.page.shares });
+      if (navigator.share) navigator.share({ title: state.page.name || "VibeSphere", url: location.href }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(location.href);
+      renderPageUI(); renderStudio(); showToast("Page link copied & shared");
+    }
+
+    function openLatestVideoComments() {
+      const mine = state.videos.find(v => v.ownerUid === state.user?.uid);
+      if (!mine) return showToast("Upload a video first");
+      openPlayer(mine.id);
+    }
+
+    async function addLiveComment() {
+      const input = document.getElementById("commentInput"); const text = input.value.trim();
+      const v = state.videos.find(x => x.id === state.activeVideoId); if (!text || !v) return;
+      const cid = "c_" + Date.now(); const item = { user: state.page.name || state.user.name, text };
+      v.comments = v.comments || {}; v.comments[cid] = item;
+      await dbSet(`videos/${v.id}/comments/${cid}`, item);
+      input.value = ""; renderComments(v); renderPageUI(); renderStudio();
+    }
+
+    async function deleteComment(cid) {
+      const v = state.videos.find(x => x.id === state.activeVideoId); if (!v || !v.comments) return;
+      delete v.comments[cid];
+      await dbDelete(`videos/${v.id}/comments/${cid}`);
+      renderComments(v); renderPageUI(); renderStudio();
+      showToast("Comment deleted");
+    }
+
+    function renderComments(v) {
+      const entries = v.comments ? Object.entries(v.comments).reverse() : [];
+      document.getElementById("commentsList").innerHTML = entries.length ? entries.map(([cid, c]) => `
+        <div class="comment-item">
+          <div><b>${c.user}:</b> ${c.text}</div>
+          ${v.ownerUid === state.user?.uid ? `<button class="small-btn danger" onclick="deleteComment('${cid}')">Delete</button>` : ""}
+        </div>
+      `).join("") : `<p class="empty">Be the first to comment.</p>`;
+    }
+
+    function toggleSearch() { const b = document.getElementById("searchBox"); b.classList.toggle("open"); if (b.classList.contains("open")) document.getElementById("searchInput").focus(); }
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active"); state.category = chip.dataset.cat; renderFeed();
+      });
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.tab === tab));
+      document.getElementById("homeView").style.display = tab === "home" ? "block" : "none";
+      document.getElementById("studioView").classList.toggle("active", tab === "studio");
+      document.getElementById("subsView").classList.toggle("active", tab === "subs");
+      document.getElementById("profileView").classList.toggle("active", tab === "profile");
+      if (tab === "subs") {
+        const names = state.subs.length ? state.subs : [...new Set(state.videos.map(v => v.pageName).filter(Boolean))];
+        document.getElementById("subList").innerHTML = names.length ? names.map(n => `<div class="comment-item">${n}</div>`).join("") : "No subscriptions yet.";
+      }
+    }
+
+    if (state.user) {
+      document.getElementById("authGate").classList.add("hidden");
+      syncAllLive();
+      setInterval(syncAllLive, 5000);
+    }
+  </script>
+</body>
+</html>
